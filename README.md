@@ -1,10 +1,10 @@
-# RecomSense
+# Documind
 
 A personalized product recommendation service. It learns from past user activity
 (views, clicks, purchases) and answers one question over HTTP: *which products
 should we show this user next?*
 
-RecomSense is built around collaborative filtering with **Alternating Least
+Documind is built around collaborative filtering with **Alternating Least
 Squares (ALS)** and served through a **FastAPI** JSON API. Users the model has
 never seen are not left empty-handed — they fall back to a popularity ranking.
 
@@ -22,13 +22,13 @@ useful patterns without knowing anything about the products themselves:
 
 > People who interacted with the same things tend to like the same things next.
 
-RecomSense turns that idea into a service. It reads the interaction log, learns
+Documind turns that idea into a service. It reads the interaction log, learns
 the pattern offline, and then serves a ranked list of product IDs for any user
 you ask about.
 
 Two situations have to be handled differently:
 
-| Situation | What we know | What RecomSense does |
+| Situation | What we know | What Documind does |
 | --- | --- | --- |
 | Returning user | They have interaction history | Score products with the trained ALS model |
 | New / unknown user | Nothing at all | Return the most popular products instead |
@@ -135,14 +135,14 @@ shared by all of them.
 - Every domain error carries its own HTTP status code, so the API layer contains
   no status-code guesswork.
 - All configuration has working defaults and can be overridden through
-  `RECOMSENSE_*` environment variables — no code edits needed for Docker or CI.
+  `Documind_*` environment variables — no code edits needed for Docker or CI.
 
 ---
 
 ## Project structure
 
 ```
-recomsense/
+Documind/
 ├── api/                         FastAPI service
 │   ├── __init__.py
 │   ├── app.py                   app factory, error handlers, root endpoint
@@ -234,7 +234,7 @@ the dataset or the hyperparameters.
 
 ### Using your own data
 
-Point `RECOMSENSE_INTERACTIONS_PATH` at any CSV with these columns:
+Point `Documind_INTERACTIONS_PATH` at any CSV with these columns:
 
 | Column | Required | Notes |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ curl "http://127.0.0.1:8000/health"
 ## Cold-start behaviour
 
 When a request arrives for a user the model has never seen — or a user whose
-interaction row turns out to be empty — RecomSense does **not** fail. It returns
+interaction row turns out to be empty — Documind does **not** fail. It returns
 the products with the highest total interaction weight across all users, and
 labels the response so the caller can tell the difference:
 
@@ -457,8 +457,8 @@ running the tests never overwrites `artifacts/recommender.pkl`. It covers:
 ## Docker
 
 ```bash
-docker build -t recomsense .
-docker run -p 8000:8000 recomsense
+docker build -t Documind .
+docker run -p 8000:8000 Documind
 ```
 
 The image installs the dependencies, trains the model during the build and
@@ -470,7 +470,7 @@ To serve a different dataset, mount it and retrain inside the container:
 ```bash
 docker run -p 8000:8000 \
   -v "$(pwd)/my-data.csv:/app/data/interactions.csv:ro" \
-  recomsense sh -c "python -m model.trainer && uvicorn api.app:app --host 0.0.0.0 --port 8000"
+  Documind sh -c "python -m model.trainer && uvicorn api.app:app --host 0.0.0.0 --port 8000"
 ```
 
 ---
@@ -481,16 +481,16 @@ All variables are optional; the defaults below are what the project uses.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `RECOMSENSE_INTERACTIONS_PATH` | `data/interactions.csv` | Dataset location |
-| `RECOMSENSE_ARTIFACT_PATH` | `artifacts/recommender.pkl` | Model bundle location |
-| `RECOMSENSE_FACTORS` | `50` | ALS latent factors (auto-capped by matrix size) |
-| `RECOMSENSE_ITERATIONS` | `20` | ALS iterations |
-| `RECOMSENSE_REGULARIZATION` | `0.05` | ALS regularization |
-| `RECOMSENSE_RANDOM_STATE` | `42` | Seed for reproducible training |
-| `RECOMSENSE_DEFAULT_TOP_N` | `5` | Top-N used when the request omits it |
-| `RECOMSENSE_MAX_TOP_N` | `50` | Largest accepted Top-N |
-| `RECOMSENSE_POPULAR_POOL_SIZE` | `100` | How many popular products to store for fallback |
-| `RECOMSENSE_LOG_LEVEL` | `INFO` | Logging verbosity |
+| `Documind_INTERACTIONS_PATH` | `data/interactions.csv` | Dataset location |
+| `Documind_ARTIFACT_PATH` | `artifacts/recommender.pkl` | Model bundle location |
+| `Documind_FACTORS` | `50` | ALS latent factors (auto-capped by matrix size) |
+| `Documind_ITERATIONS` | `20` | ALS iterations |
+| `Documind_REGULARIZATION` | `0.05` | ALS regularization |
+| `Documind_RANDOM_STATE` | `42` | Seed for reproducible training |
+| `Documind_DEFAULT_TOP_N` | `5` | Top-N used when the request omits it |
+| `Documind_MAX_TOP_N` | `50` | Largest accepted Top-N |
+| `Documind_POPULAR_POOL_SIZE` | `100` | How many popular products to store for fallback |
+| `Documind_LOG_LEVEL` | `INFO` | Logging verbosity |
 
 ---
 
